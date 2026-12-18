@@ -14,7 +14,9 @@ final class HuPages {
  private HuPages(){}
  interface Open {void item(MediaItem item);}
 
- static TextView heading(HuUi ui,String text){TextView t=ui.label(text,28,ui.text,true);t.setPadding(ui.dp(8),ui.dp(18),ui.dp(8),ui.dp(6));return t;}
+ static TextView heading(HuUi ui,String text){TextView t=ui.label(text,28,ui.text,true);
+  // A long title (a podcast's or an artist's name in a shelf's) would take a third of a narrow screen.
+  t.setMaxLines(2);t.setEllipsize(android.text.TextUtils.TruncateAt.END);t.setPadding(ui.dp(8),ui.dp(18),ui.dp(8),ui.dp(6));return t;}
  static TextView message(HuUi ui,String text){TextView t=ui.label(text,20,ui.secondary,false);t.setGravity(Gravity.CENTER);t.setPadding(ui.dp(24),ui.dp(48),ui.dp(24),ui.dp(48));return t;}
  static int card(HuUi ui){return ui.dp(HuUi.wide(ui.activity)?168:136);}
  /**
