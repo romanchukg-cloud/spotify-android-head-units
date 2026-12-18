@@ -157,14 +157,25 @@ final class HuUi {
   TextView h=label(caption.toUpperCase(),17,secondary,true);h.setLetterSpacing(0.06f);h.setPadding(0,dp(10),0,dp(4));c.addView(h);return c;
  }
  void divider(LinearLayout parent){View v=new View(activity);v.setBackgroundColor(divider);parent.addView(v,new LinearLayout.LayoutParams(-1,1));}
- /** A full-width row (at least 84 dp, larger than the 76 dp touch target) with a title, optional hint and a trailing control. */
+ /** True for a pane under 480 dp wide: a portrait split screen at 80 to 100% interface scale (472 to 378 dp). */
+ static boolean narrow(Context c){return c.getResources().getConfiguration().screenWidthDp<480;}
+ /**
+  * A full-width row (at least 84 dp, larger than the 76 dp touch target) with a title, optional hint
+  * and a trailing control. In a narrow pane the control goes on its own line under the title, which
+  * then has the full width instead of a few letters beside the control.
+  */
  LinearLayout row(String title,String hint,View trailing){
-  LinearLayout r=new LinearLayout(activity);r.setOrientation(LinearLayout.HORIZONTAL);r.setGravity(Gravity.CENTER_VERTICAL);r.setMinimumHeight(dp(84));
+  boolean stacked=narrow(activity);
+  LinearLayout r=new LinearLayout(activity);r.setOrientation(stacked?LinearLayout.VERTICAL:LinearLayout.HORIZONTAL);r.setGravity(stacked?Gravity.START:Gravity.CENTER_VERTICAL);r.setMinimumHeight(dp(84));
   LinearLayout words=new LinearLayout(activity);words.setOrientation(LinearLayout.VERTICAL);
   words.addView(label(title,21,text,true));
   if(hint!=null){TextView h=label(hint,17,secondary,false);h.setPadding(0,dp(2),0,0);words.addView(h);}
-  r.addView(words,new LinearLayout.LayoutParams(0,-2,1));
-  if(trailing!=null){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,-2);p.leftMargin=dp(16);r.addView(trailing,p);}
+  r.addView(words,stacked?new LinearLayout.LayoutParams(-1,-2):new LinearLayout.LayoutParams(0,-2,1));
+  if(trailing!=null){
+   LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,-2);
+   if(stacked){p.topMargin=dp(8);p.bottomMargin=dp(12);p.gravity=Gravity.START;}else p.leftMargin=dp(16);
+   r.addView(trailing,p);
+  }
   return r;
  }
  /** A 64x36 dp switch; the whole row toggles it. */
@@ -188,7 +199,7 @@ final class HuUi {
  LinearLayout segmented(String[] labels,int selectedIndex,java.util.function.IntConsumer pick){
   LinearLayout s=new LinearLayout(activity);s.setBackground(round(control,dp(30)));s.setPadding(dp(4),dp(4),dp(4),dp(4));
   for(int i=0;i<labels.length;i++){
-   final int index=i;TextView t=label(labels[i],20,i==selectedIndex?selectedInk:text,true);t.setGravity(Gravity.CENTER);t.setMinHeight(dp(52));t.setPadding(dp(26),0,dp(26),0);
+   final int index=i;TextView t=label(labels[i],20,i==selectedIndex?selectedInk:text,true);t.setGravity(Gravity.CENTER);t.setMinHeight(dp(52));t.setSingleLine(true);t.setPadding(dp(narrow(activity)?16:26),0,dp(narrow(activity)?16:26),0);
    if(i==selectedIndex)t.setBackground(round(selected,dp(26)));
    t.setOnClickListener(v->pick.accept(index));s.addView(t,new LinearLayout.LayoutParams(-2,dp(52)));
   }
