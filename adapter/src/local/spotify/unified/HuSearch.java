@@ -22,7 +22,7 @@ final class HuSearch {
 
  HuSearch(HuUi ui,String query,HuPages.Open open,Runnable voice){
   this.ui=ui;session=HuSession.get(ui.activity);
-  LinearLayout page=new LinearLayout(ui.activity);page.setOrientation(LinearLayout.VERTICAL);page.setPadding(ui.dp(16),ui.dp(16),ui.dp(16),0);view=page;
+  LinearLayout page=new LinearLayout(ui.activity);page.setOrientation(LinearLayout.VERTICAL);page.setPadding(ui.dp(16),ui.dp(HuUi.wide(ui.activity)?16:8),ui.dp(16),0);view=page;
   // The field: search icon, text and clear in a pill; the microphone beside it.
   LinearLayout bar=new LinearLayout(ui.activity);bar.setGravity(Gravity.CENTER_VERTICAL);
   LinearLayout pill=new LinearLayout(ui.activity);pill.setGravity(Gravity.CENTER_VERTICAL);pill.setBackground(HuUi.round(ui.control,ui.dp(36)));pill.setPaddingRelative(ui.dp(22),0,ui.dp(6),0);
@@ -66,7 +66,9 @@ final class HuSearch {
  }
  String query(){return field.getText().toString();}
  /** A spoken query: plays the best match and shows the results for it. */
- void spoken(String q){session.playSearch(q);remember(q);field.setText(q);field.setSelection(q.length());view.removeCallbacks(run);search();}
+ void spoken(String q){session.playSearch(q);showResults(q);}
+ /** The results for a query, without playing anything (an artist found by name from the track menu). */
+ void showResults(String q){remember(q);field.setText(q);field.setSelection(q.length());view.removeCallbacks(run);search();}
 
  private void search(){
   String q=field.getText().toString().trim();if(q.isEmpty()){idle();return;}

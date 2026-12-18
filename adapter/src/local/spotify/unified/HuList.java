@@ -77,7 +77,7 @@ final class HuList {
  }
  /** A track row: number or cover, title (accent while it plays), explicit mark, artists, length. */
  private static final class Row extends LinearLayout {
-  private final HuUi ui;private final TextView number,title,badge,subtitle,duration;private final ImageView cover,played,saved;private final Progress progress;
+  private final HuUi ui;private final TextView number,title,badge,subtitle,duration;private final ImageView cover,played,saved,more;private final Progress progress;
   Row(HuUi ui){
    super(ui.activity);this.ui=ui;setGravity(Gravity.CENTER_VERTICAL);setMinimumHeight(ui.dp(76));setPaddingRelative(ui.dp(8),ui.dp(8),ui.dp(16),ui.dp(8));
    setBackground(ui.pressable(0x00000000,ui.dp(14)));
@@ -97,6 +97,7 @@ final class HuList {
    played=new ImageView(ui.activity);played.setImageDrawable(HuControls.icon(ui.activity,"encore_icon_check_alt_fill_24",ui.accent));played.setContentDescription(HuText.get("played"));
    LayoutParams pl=new LayoutParams(ui.dp(28),ui.dp(28));pl.setMarginEnd(ui.dp(12));addView(played,pl);
    duration=ui.label("",15,ui.secondary,false);addView(duration);
+   more=HuControls.button(ui,"encore_icon_more_alt_24",HuMenu.text("more"),ui.dp(48),null);((LayoutParams)more.getLayoutParams()).setMarginStart(ui.dp(4));addView(more);
   }
   void bind(MediaItem item,int position,String kind,String playing,boolean downloading,View.OnClickListener click){
    // Episodes carry their date and length in the subtitle: no number and no length column.
@@ -113,6 +114,10 @@ final class HuList {
    long d=HuBrowse.duration(item);duration.setText(d>0 && !show?HuControls.time(d):"");title.setMaxLines(show?2:1);title.setSingleLine(!show);
    int status=HuBrowse.played(item);progress.set(status==1?HuBrowse.progress(item):0);progress.setVisibility(status==1?VISIBLE:GONE);played.setVisibility(status==2?VISIBLE:GONE);
    setContentDescription(HuBrowse.title(item));setOnClickListener(click);
+   // The track menu (long press or the ⋮); episodes have no artist or album to go to.
+   boolean menu=!show;more.setVisibility(menu?VISIBLE:GONE);
+   View.OnLongClickListener hold=menu?v->{HuMenu.show(ui,HuMenu.Track.of(ui.activity,item));return true;}:null;
+   setOnLongClickListener(hold);more.setOnClickListener(menu?v->HuMenu.show(ui,HuMenu.Track.of(ui.activity,item)):null);
   }
  }
 }
