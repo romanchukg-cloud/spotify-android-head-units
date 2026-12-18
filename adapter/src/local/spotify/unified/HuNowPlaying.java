@@ -11,13 +11,13 @@ import android.widget.*;
  * cover above them. The cover takes only the room the texts and controls leave, so a split screen
  * keeps the controls in view; small windows get smaller controls. The seek bar, times and controls
  * stay left-to-right in right-to-left languages, as media controls do in Material. The top bar
- * collapses the player and opens the sleep timer, Jam and the queue; a swipe down collapses it
+ * collapses the player and opens the sleep timer, Jam and the queue; the menu button beside like opens the track menu (HuMenu); a swipe down collapses it
  * too, and a swipe to the left or right switches to the next or previous track (HuSkipSwipe).
  */
 final class HuNowPlaying extends LinearLayout implements HuSession.Listener {
  private final HuUi ui;private final HuSession session;private final boolean accent;private final Runnable collapse;
  private final ImageView play,like,shuffle,repeat,sleep,devices;private final HuUi.Cover cover;private final TextView title,artist,where,elapsed,remaining;private final SeekBar seek;
- private final GradientDrawable background;private String art;private boolean dragging;
+ private final boolean fiveControls;private final GradientDrawable background;private String art;private boolean dragging;
  private final int slop;private float downX,downY;private boolean swiping;private VelocityTracker velocity;private final HuSkipSwipe skip;
  private final Runnable tick=new Runnable(){public void run(){progress();if(isAttachedToWindow() && session.playing())postDelayed(this,500);}};
  /** width and height: the room the player gets, in dp. */
@@ -38,7 +38,7 @@ final class HuNowPlaying extends LinearLayout implements HuSession.Listener {
   int bar=ui.dp(compact?64:76);
   LinearLayout top=new LinearLayout(ui.activity);top.setGravity(Gravity.CENTER_VERTICAL);
   top.addView(HuControls.button(ui,"encore_icon_chevron_down_24",HuText.get("collapse"),bar,v->collapse.run()));
-  TextView label=ui.label(HuText.get("now_playing"),18,ui.secondary,true);label.setPaddingRelative(ui.dp(8),0,0,0);top.addView(label,new LayoutParams(0,-2,1));
+  top.addView(new View(ui.activity),new LayoutParams(0,1,1));
   devices=HuControls.button(ui,"encore_icon_connect_to_devices_24",HuText.get("devices"),bar,v->HuConnect.menu(ui));top.addView(devices);
   sleep=HuControls.button(ui,"encore_icon_moon_24",HuText.get("sleep_timer"),bar,v->HuSleep.menu(ui,session,this::sleepState));top.addView(sleep);
   top.addView(HuControls.button(ui,"encore_icon_group_session_24",HuText.get("start_jam"),bar,v->HeadUnitJam.open(getContext())));
@@ -59,11 +59,19 @@ final class HuNowPlaying extends LinearLayout implements HuSession.Listener {
   // Title and artist with like at the end.
   LinearLayout heading=new LinearLayout(ui.activity);heading.setGravity(Gravity.CENTER_VERTICAL);
   LinearLayout texts=new LinearLayout(ui.activity);texts.setOrientation(VERTICAL);
-  title=HuControls.title(ui,compact?26:34,low?1:2);artist=ui.label("",compact?18:22,ui.secondary,false);artist.setSingleLine(true);artist.setEllipsize(android.text.TextUtils.TruncateAt.END);
+  title=HuControls.title(ui,compact?26:34,low?1:2);artist=ui.label("",compact?18:22,ui.secondary,false);
+  // A title or artist that does not fit scrolls (the title only on one line; on two it wraps).
+  HuControls.marquee(ui,artist);if(low)HuControls.marquee(ui,title);
   // Another device plays: its name in green under the artist, as Spotify shows it; a tap opens the devices.
   where=ui.label("",compact?16:18,ui.accent,true);where.setSingleLine(true);where.setEllipsize(android.text.TextUtils.TruncateAt.END);where.setVisibility(GONE);where.setOnClickListener(v->HuConnect.menu(ui));
-  texts.addView(title);texts.addView(artist);texts.addView(where);heading.addView(texts,new LayoutParams(0,-2,1));
-  like=HuControls.button(ui,"encore_icon_heart_24","",bar,v->session.send(session.like()));heading.addView(like);
+  // A tap on the artist opens the artist's page (a choice first when there are several).
+  artist.setBackground(ui.pressable(0x00000000,ui.dp(8)));artist.setOnClickListener(v->HuMenu.goToArtist(ui,HuMenu.Track.playing(session)));
+  texts.addView(title);texts.addView(artist,new LayoutParams(-2,-2));texts.addView(where);heading.addView(texts,new LayoutParams(0,-2,1));
+  like=HuControls.button(ui,"encore_icon_heart_24","",bar,v->session.send(session.like()));// Like and the menu are the two small targets on this screen: a larger icon in the same button.
+  ImageView more=HuControls.button(ui,"encore_icon_more_alt_24",HuMenu.text("more"),bar,v->HuMenu.show(ui,HuMenu.Track.playing(session)));
+  // The menu's icon fills its frame and the like's does not: more padding makes the two look the same size.
+  int grip=bar/5,menuGrip=bar*27/100;like.setPadding(grip,grip,grip,grip);more.setPadding(menuGrip,menuGrip,menuGrip,menuGrip);
+  heading.addView(like);heading.addView(more);
   col.addView(heading);
   // Seek bar and times.
   seek=new SeekBar(ui.activity);seek.setMax(1000);
@@ -87,8 +95,9 @@ final class HuNowPlaying extends LinearLayout implements HuSession.Listener {
   controls.addView(shuffle);controls.addView(HuControls.button(ui,"encore_icon_skip_back_24",HuText.get("previous"),skip,v->session.previous()));
   ((LayoutParams)play.getLayoutParams()).setMargins(gap,0,gap,0);controls.addView(play);
   controls.addView(HuControls.button(ui,"encore_icon_skip_forward_24",HuText.get("next"),skip,v->session.next()));controls.addView(repeat);
-  // Very small windows keep previous, play and next only.
-  if(column<330){shuffle.setVisibility(GONE);repeat.setVisibility(GONE);}
+  // Only a window too narrow for all five buttons keeps previous, play and next.
+  fiveControls=column>=296;
+  if(!fiveControls){shuffle.setVisibility(GONE);repeat.setVisibility(GONE);}
   LayoutParams controlsParams=new LayoutParams(-1,-2);controlsParams.topMargin=ui.dp(compact?4:16);col.addView(controls,controlsParams);
  }
  protected void onAttachedToWindow(){super.onAttachedToWindow();session.add(this);sleepState();HuConnect.add(getContext(),connect);}
@@ -144,7 +153,7 @@ final class HuNowPlaying extends LinearLayout implements HuSession.Listener {
   // A playback error (Premium required, no connection) shows in place of the artist.
   String t=s.title(),error=s.playbackError();title.setText(t==null?HuText.get("nothing_playing"):t);
   artist.setText(error!=null?error:s.artist()==null?"":s.artist());artist.setTextColor(error!=null?0xffe22134:ui.secondary);
-  HuControls.playing(ui,play,s.playing());HuControls.custom(ui,like,s.like(),s.liked());HuControls.custom(ui,shuffle,s.shuffle(),s.shuffled());
+  HuControls.playing(ui,play,s.playing());HuControls.custom(ui,like,s.like(),s.liked());if(fiveControls)HuControls.custom(ui,shuffle,s.shuffle(),s.shuffled());
   int mode=s.repeat();repeat.setImageDrawable(HuControls.icon(getContext(),mode==HuSession.REPEAT_ONE?"encore_icon_repeat_once_24":"encore_icon_repeat_24",mode==HuSession.REPEAT_NONE?ui.text:ui.accent));
   String a=s.art();
   if(!java.util.Objects.equals(a,art)){art=a;HuCovers.load(getContext(),a,ui.dp(480),(b,color)->{if(java.util.Objects.equals(a,art)){cover.show(b);if(accent && b!=null)HuMotion.background(this,new HuUi.Blur(ui,b,ui.dp(22),ui.dark?0x99000000:0x99ffffff));else{setBackground(background);tint(color);}}});}

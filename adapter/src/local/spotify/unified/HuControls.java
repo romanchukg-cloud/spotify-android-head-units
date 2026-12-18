@@ -35,6 +35,11 @@ final class HuControls {
   try{if(a.getIcon()!=0){d=ui.activity.getDrawable(a.getIcon()).mutate();d.setTint(active?ui.accent:ui.text);}}catch(RuntimeException ignored){}
   b.setImageDrawable(d);b.setContentDescription(a.getName());
  }
+ /** One line that scrolls, with a faded edge, instead of being cut off when it does not fit; a text that fits stays still. */
+ static void marquee(HuUi ui,TextView t){
+  t.setSingleLine(true);t.setEllipsize(android.text.TextUtils.TruncateAt.MARQUEE);t.setMarqueeRepeatLimit(-1);t.setSelected(true);
+  t.setHorizontalFadingEdgeEnabled(true);t.setFadingEdgeLength(ui.dp(16));
+ }
  static TextView title(HuUi ui,float sp,int lines){
   TextView t=ui.label("",sp,ui.text,true);t.setMaxLines(lines);t.setEllipsize(android.text.TextUtils.TruncateAt.END);t.setGravity(Gravity.START);return t;
  }
