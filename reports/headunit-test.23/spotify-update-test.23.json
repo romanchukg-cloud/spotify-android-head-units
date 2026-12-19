@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "project_id": "spotify-android-head-units",
+  "build": 23,
+  "version": "test.23",
+  "version_code": 95500,
+  "package_name": "com.spotify.music",
+  "apk_url": "https://github.com/romanchukg-cloud/spotify-android-head-units/releases/download/v5.5.0-headunit-test.23/Spotify-5.5.0-HeadUnit-test.23.apk",
+  "sha256": "90d678fe4b60c72a551cd15b0362fdbd927f668ee80927cac952da19fcf857d7",
+  "size": 48452722,
+  "notes": "Better on narrow and portrait screens: a compact playlist header with play always in reach, a mini-player in one row and settings that fit. New track menu (\u22ee or a long press): go to the artist or album, song radio. Experimental prerelease.",
+  "notes_url": "https://github.com/romanchukg-cloud/spotify-android-head-units/releases/tag/v5.5.0-headunit-test.23",
+  "min_sdk": 28
+}

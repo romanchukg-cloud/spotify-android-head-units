@@ -1,0 +1,1 @@
+Better on narrow and portrait screens: a compact playlist header with play always in reach, a mini-player in one row and settings that fit. New track menu (⋮ or a long press): go to the artist or album, song radio. Experimental prerelease.

@@ -1,0 +1,17 @@
+{
+  "file": "Spotify-5.5.0-HeadUnit-test.23.apk",
+  "sha256": "90d678fe4b60c72a551cd15b0362fdbd927f668ee80927cac952da19fcf857d7",
+  "size": 48452722,
+  "package": "com.spotify.music",
+  "versionCode": 95500,
+  "versionName": "5.5.0.16251",
+  "minSdk": 28,
+  "targetSdk": 33,
+  "certificateSha256": "a29d95f7a8eda7508dd97fa0c7c6889a65677050e69e4c0f14123d42d33dc2b1",
+  "published": false,
+  "installedOnCar": false,
+  "releaseUrl": "https://github.com/romanchukg-cloud/spotify-android-head-units/releases/tag/v5.5.0-headunit-test.23",
+  "sourceCommit": "0a0fb10059e7e3677e663113b2cd599f878cb3fd",
+  "base": "Spotify-5.5.0-HeadUnit-test.22.apk",
+  "build": "adapter/build.sh (full reference build)"
+}
