@@ -23,7 +23,7 @@ public final class HuPlayerActivity extends Activity {
  private static String resized;private int[] laid;
  private boolean expanded,queueOpen;private HuQueue queue;private String page="home";private final Map<String,String> ids=new HashMap<>();
  private static final int VOICE=7;
- private HuSearch search;private String searchQuery,pendingVoice;
+ private HuSearch search;private String searchQuery,pendingVoice;private boolean pendingPlay;
  /**
   * Navigation: each tab keeps its root page (scroll positions and the search query survive
   * switching tabs); pages opened from cards stack above it with their views, so back is instant.
@@ -162,7 +162,7 @@ public final class HuPlayerActivity extends Activity {
   page=key;detail=null;levels.clear();rail.select(key);
   if(refresh){View old=tabs.remove(key);if(old!=null && "search".equals(key) && search!=null){searchQuery=search.query();search=null;}}
   place(tab(key),0);
-  if("search".equals(key) && search!=null && pendingVoice!=null){search.spoken(pendingVoice);pendingVoice=null;}
+  if("search".equals(key) && search!=null && pendingVoice!=null){if(pendingPlay)search.spoken(pendingVoice);else search.showResults(pendingVoice);pendingVoice=null;}
  }
  private View tab(String key){
   View v=tabs.get(key);if(v!=null)return v;
@@ -207,12 +207,31 @@ public final class HuPlayerActivity extends Activity {
   if(request!=VOICE || result!=RESULT_OK || data==null)return;
   ArrayList<String> heard=data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
   String q=heard==null || heard.isEmpty() || heard.get(0)==null?"":heard.get(0).trim();if(q.isEmpty())return;
-  searchFor(q);
+  searchFor(q,true);
  }
  /** Searches on the search page (from the microphone or a link), opening it once the tabs are loaded. */
- private void searchFor(String q){
-  if(search!=null && detail==null && "search".equals(page))search.spoken(q);
-  else{pendingVoice=q;if(!ids.isEmpty())show("search");}
+ /** A search from the track menu (an artist found by name); closes the player and queue over it first. */
+ void openSearch(String q){closeQueue();collapse();searchFor(q,false);}
+ /**
+  * The page of the artist with this name, for a track that carries no artist link (a row in a list): the
+  * first search hit that is an artist of exactly this name; without one, the search results themselves.
+  */
+ void openArtistByName(String name){
+  session.search(name,items->{
+   for(MediaItem i:items)if(HuBrowse.artist(i) && HuBrowse.title(i).equalsIgnoreCase(name)){openPage(HuBrowse.uri(HuBrowse.id(i)),name,null);return;}
+   openSearch(name);
+  });
+ }
+ /** A page for a Spotify URI from the track menu (artist, album); closes the player and queue over it first. */
+ void openPage(String uri,String title,String icon){
+  closeQueue();collapse();
+  HuDetail.Target t=new HuDetail.Target(HuBrowse.uri(uri)+"?ref=search",title,"",icon,null);
+  levels.push(new Level(detail,current));detail=t;place(detailView(t),1);
+ }
+ /** Shows a query on the search page; with play, as a voice search does, the best match also starts playing. */
+ private void searchFor(String q,boolean play){
+  if(search!=null && detail==null && "search".equals(page)){if(play)search.spoken(q);else search.showResults(q);}
+  else{pendingVoice=q;pendingPlay=play;if(!ids.isEmpty())show("search");}
  }
  /**
   * A Spotify link another app opened (HuLinks): songs and episodes play in the open player, pages
@@ -224,7 +243,7 @@ public final class HuPlayerActivity extends Activity {
    if(isFinishing() || isDestroyed())return;
    if(l==null){android.util.Log.w("SpotifyHU","Link not understood");return;}
    android.util.Log.i("SpotifyHU","Link opens "+l.kind);
-   if(l.query!=null){closeQueue();collapse();searchFor(l.query);return;}
+   if(l.query!=null){closeQueue();collapse();searchFor(l.query,true);return;}
    if(l.plays()){session.whenReady(()->session.playUri(l.uri));closeQueue();expand();return;}
    HuDetail.Target t=new HuDetail.Target(l.pageId(),l.title,"",l.icon,null);
    closeQueue();collapse();
