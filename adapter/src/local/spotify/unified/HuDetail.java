@@ -11,7 +11,9 @@ import java.util.*;
  * number of songs with their total time, shuffle play, play (pause when this page is what plays)
  * and download; then the backend's children in a HuList: tracks that play in this context and
  * browsable children, such as an artist's albums, as a row of cards. Wide content keeps the
- * header on the left beside the list; narrow content scrolls it above the list. Until the
+ * header on the left beside the list; narrow content scrolls a compact header (small cover beside
+ * the texts, buttons in one row) above the list, and a slim bar with back, title and play pins to the
+ * top once the buttons have scrolled away. Until the
  * children come, skeleton rows stand in the list and a skeleton line in place of the count.
  */
 final class HuDetail {
@@ -34,12 +36,20 @@ final class HuDetail {
   LinearLayout header=new LinearLayout(ui.activity);header.setOrientation(LinearLayout.VERTICAL);header.setPadding(ui.dp(wide?24:16),ui.dp(8),ui.dp(wide?24:16),ui.dp(16));
   // Back shares its row with the page type, so the cover can be larger.
   LinearLayout top=new LinearLayout(ui.activity);top.setGravity(Gravity.CENTER_VERTICAL);
-  ImageView backButton=HuControls.button(ui,"encore_icon_chevron_left_24",HuText.get("back"),ui.dp(64),v->back.run());
+  ImageView backButton=HuControls.button(ui,"encore_icon_chevron_left_24",HuText.get("back"),ui.dp(wide?64:52),v->back.run());
   if(backButton.getDrawable()!=null)backButton.getDrawable().setAutoMirrored(true);
   top.addView(backButton);header.addView(top);
-  int size=ui.dp(Math.max(120,wide?Math.min(260,Math.min(height-330,width*0.36f-32)):Math.min(220,width*0.5f)));
+  int size=ui.dp(wide?Math.max(120,Math.min(260,Math.min(height-330,width*0.36f-32))):104);
   HuUi.Cover cover=new HuUi.Cover(ui,round?size/2f:ui.dp(12));
-  LinearLayout.LayoutParams coverParams=new LinearLayout.LayoutParams(size,size);coverParams.gravity=Gravity.CENTER_HORIZONTAL;coverParams.topMargin=ui.dp(4);header.addView(cover,coverParams);
+  LinearLayout.LayoutParams coverParams=new LinearLayout.LayoutParams(size,size);coverParams.gravity=Gravity.CENTER_HORIZONTAL;coverParams.topMargin=ui.dp(4);
+  // Narrow content: the cover beside the texts; wide content: the cover above them, centred.
+  LinearLayout column=header;
+  if(wide)header.addView(cover,coverParams);
+  else{
+   LinearLayout info=new LinearLayout(ui.activity);info.setGravity(Gravity.CENTER_VERTICAL);info.addView(cover,new LinearLayout.LayoutParams(size,size));
+   column=new LinearLayout(ui.activity);column.setOrientation(LinearLayout.VERTICAL);column.setPaddingRelative(ui.dp(14),0,0,0);info.addView(column,new LinearLayout.LayoutParams(0,-2,1));header.addView(info);
+  }
+  int align=wide?Gravity.CENTER_HORIZONTAL:Gravity.START;
   // The header panel (Backdrop) shows the cover blurred; the cover and its colour arrive together.
   Integer[] tone={null};android.graphics.Bitmap[] art={null};Runnable[] paint={()->{}};
   java.util.function.Consumer<String> showCover=uri->{cover.setTag(uri);HuCovers.load(ui.activity,uri,size,(b,c)->{if(!Objects.equals(uri,cover.getTag()))return;cover.show(b);art[0]=b;tone[0]=c;paint[0].run();});};
@@ -47,21 +57,24 @@ final class HuDetail {
   // Shows are podcasts and audiobooks alike in the backend, so they get no type label.
   TextView type=ui.label(kind==null || "show".equals(kind)?"":HuText.get(kind),16,ui.secondary,true);type.setPaddingRelative(ui.dp(8),0,0,0);top.addView(type);
   // Cover, texts and buttons are centred in the header; back and the page type stay at the top start.
-  TextView title=HuControls.title(ui,wide?30:28,2);title.setText(t.title);title.setPadding(0,ui.dp(14),0,0);title.setGravity(Gravity.CENTER_HORIZONTAL);
-  TextView subtitle=ui.label(t.subtitle,17,ui.secondary,false);subtitle.setMaxLines(2);subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);subtitle.setGravity(Gravity.CENTER_HORIZONTAL);if(t.subtitle.isEmpty())subtitle.setVisibility(View.GONE);
-  TextView meta=ui.label("",15,ui.secondary,false);meta.setPadding(0,ui.dp(6),0,0);meta.setGravity(Gravity.CENTER_HORIZONTAL);meta.setVisibility(View.GONE);
-  header.addView(title);header.addView(subtitle);header.addView(meta);
+  TextView title=HuControls.title(ui,wide?30:22,2);title.setText(t.title);title.setPadding(0,ui.dp(wide?14:0),0,0);title.setGravity(align);
+  TextView subtitle=ui.label(t.subtitle,17,ui.secondary,false);subtitle.setMaxLines(wide?2:1);subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);subtitle.setGravity(align);if(t.subtitle.isEmpty())subtitle.setVisibility(View.GONE);
+  TextView meta=ui.label("",15,ui.secondary,false);meta.setPadding(0,ui.dp(6),0,0);meta.setGravity(align);meta.setVisibility(View.GONE);
+  column.addView(title);column.addView(subtitle);column.addView(meta);
   // The count and length: a skeleton line in their place until they come (artists and shows get none).
   View metaLoading="artist".equals(kind) || "show".equals(kind)?null:new HuMotion.Skeleton(ui,HuMotion.Skeleton.LINE,0);
-  if(metaLoading!=null){LinearLayout.LayoutParams ml=new LinearLayout.LayoutParams(ui.dp(150),ui.dp(14));ml.gravity=Gravity.CENTER_HORIZONTAL;ml.topMargin=ui.dp(10);ml.bottomMargin=ui.dp(3);header.addView(metaLoading,ml);}
-  LinearLayout buttons=new LinearLayout(ui.activity);buttons.setGravity(Gravity.CENTER);buttons.setPadding(0,ui.dp(16),0,0);
-  int playSize=ui.dp(72);ImageView play=new ImageView(ui.activity);play.setScaleType(ImageView.ScaleType.FIT_CENTER);int pad=playSize*28/100;play.setPadding(pad,pad,pad,pad);
+  if(metaLoading!=null){LinearLayout.LayoutParams ml=new LinearLayout.LayoutParams(ui.dp(150),ui.dp(14));ml.gravity=align;ml.topMargin=ui.dp(10);ml.bottomMargin=ui.dp(3);column.addView(metaLoading,ml);}
+  LinearLayout buttons=new LinearLayout(ui.activity);buttons.setGravity(wide?Gravity.CENTER:Gravity.CENTER_VERTICAL);buttons.setPadding(0,ui.dp(wide?16:8),0,0);
+  int playSize=ui.dp(wide?72:56),small=ui.dp(wide?64:48);ImageView play=new ImageView(ui.activity);play.setScaleType(ImageView.ScaleType.FIT_CENTER);int pad=playSize*28/100;play.setPadding(pad,pad,pad,pad);
   play.setBackground(ui.pressable(0xff1ed760,playSize/2f));
-  // Shuffle, play in the middle, download; a button a page lacks keeps its place, so play stays centred.
-  ImageView shuffle=HuControls.button(ui,"encore_icon_shuffle_24",HuText.get("shuffle_play"),ui.dp(64),null);buttons.addView(shuffle);
+  // Wide: shuffle, play in the middle, download; narrow: shuffle and download, then play at the end.
+  // A button a page lacks keeps its place, so play stays where it is.
+  ImageView shuffle=HuControls.button(ui,"encore_icon_shuffle_24",HuText.get("shuffle_play"),small,null);buttons.addView(shuffle);
   if("show".equals(kind))shuffle.setVisibility(View.INVISIBLE);
-  LinearLayout.LayoutParams playParams=new LinearLayout.LayoutParams(playSize,playSize);playParams.setMargins(ui.dp(20),0,ui.dp(20),0);buttons.addView(play,playParams);
-  ImageView download=HuControls.button(ui,"encore_icon_download_24",HuText.get("download"),ui.dp(64),null);download.setVisibility(View.INVISIBLE);buttons.addView(download);
+  LinearLayout.LayoutParams playParams=new LinearLayout.LayoutParams(playSize,playSize);
+  ImageView download=HuControls.button(ui,"encore_icon_download_24",HuText.get("download"),small,null);download.setVisibility(View.INVISIBLE);
+  if(wide){playParams.setMargins(ui.dp(20),0,ui.dp(20),0);buttons.addView(play,playParams);buttons.addView(download);}
+  else{buttons.addView(download);buttons.addView(new Space(ui.activity),new LinearLayout.LayoutParams(0,1,1));buttons.addView(play,playParams);}
   header.addView(buttons);
   // Download progress, counted from the tracks' downloaded marks while the page downloads.
   LinearLayout progressBox=new LinearLayout(ui.activity);progressBox.setOrientation(LinearLayout.VERTICAL);progressBox.setGravity(Gravity.CENTER_HORIZONTAL);progressBox.setPadding(0,ui.dp(14),0,0);progressBox.setVisibility(View.GONE);
@@ -77,7 +90,7 @@ final class HuDetail {
   // Skeleton rows below the header until the children come (numbered on albums, as their rows are).
   FrameLayout loadingBox=new FrameLayout(ui.activity);View loading=new HuMotion.Skeleton(ui,"album".equals(kind)?HuMotion.Skeleton.NUMBERED:HuMotion.Skeleton.ROWS,8);
   loadingBox.addView(loading,new FrameLayout.LayoutParams(-1,-2));list.addFooterView(loadingBox,null,false);
-  View page;
+  View page;ImageView[] barPlay={null};
   if(wide){
    LinearLayout row=new LinearLayout(ui.activity);ScrollView side=new ScrollView(ui.activity);side.addView(header);
    // A cover from the cache has arrived already: the panel paints it at once.
@@ -87,14 +100,16 @@ final class HuDetail {
   }else{
    Backdrop panel=new Backdrop(ui,header);paint[0]=()->panel.paint(art[0],tone[0]);paint[0].run();
    FrameLayout holder=new FrameLayout(ui.activity);int gap=ui.dp(8);holder.setPadding(0,gap,0,gap);holder.addView(panel,new FrameLayout.LayoutParams(-1,-2));
-   list.addHeaderView(holder,null,false);page=list;
+   list.addHeaderView(holder,null,false);page=pinned(ui,list,t.title,back,barPlay);
   }
 
   // Play: this page's context, or pause when it is what plays. Shuffle play turns shuffle on first.
   Runnable playState=()->{boolean on=here(session,t) && session.playing();
    play.setImageDrawable(HuControls.icon(ui.activity,on?"encore_icon_pause_24":"encore_icon_play_24",0xff000000));play.setContentDescription(HuText.get(on?"pause":"play"));
-   shuffle.setImageDrawable(HuControls.icon(ui.activity,"encore_icon_shuffle_24",session.shuffled()?ui.accent:ui.text));};
+   shuffle.setImageDrawable(HuControls.icon(ui.activity,"encore_icon_shuffle_24",session.shuffled()?ui.accent:ui.text));
+   if(barPlay[0]!=null){barPlay[0].setImageDrawable(play.getDrawable());barPlay[0].setContentDescription(play.getContentDescription());}};
   play.setOnClickListener(v->{if(here(session,t))session.playPause();else start(session,t,tracks,false);});
+  if(barPlay[0]!=null)barPlay[0].setOnClickListener(v->play.performClick());
   shuffle.setOnClickListener(v->{if(session.shuffle()!=null && !session.shuffled())session.send(session.shuffle());start(session,t,tracks,true);});
   // While downloading, the list is reloaded every few seconds for the tracks' marks and the count.
   boolean[] full={false};
@@ -136,6 +151,29 @@ final class HuDetail {
    if(metaLoading!=null){HuMotion.leave(metaLoading,header);if(meta.getVisibility()==View.VISIBLE)HuMotion.fadeIn(meta);}
    // Some items (shows) come without a cover of their own: the first child's stands in.
    if(t.icon==null)for(MediaItem i:items)if(HuBrowse.icon(i)!=null){showCover.accept(HuBrowse.icon(i));break;}
+  });
+  return page;
+ }
+ /**
+  * The narrow page: the list with a slim bar (back, title, play) over it, which fades in once the
+  * header's buttons have scrolled away, so play stays in reach however far the list is scrolled.
+  * barPlay[0] receives the bar's play button; the page keeps its icon and click in step with its own.
+  */
+ private static View pinned(HuUi ui,ListView list,String title,Runnable back,ImageView[] barPlay){
+  LinearLayout bar=new LinearLayout(ui.activity);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setBackgroundColor(ui.card);bar.setPaddingRelative(ui.dp(8),0,ui.dp(12),0);bar.setAlpha(0);bar.setVisibility(View.GONE);
+  ImageView backButton=HuControls.button(ui,"encore_icon_chevron_left_24",HuText.get("back"),ui.dp(52),v->back.run());
+  if(backButton.getDrawable()!=null)backButton.getDrawable().setAutoMirrored(true);
+  bar.addView(backButton);
+  TextView name=HuControls.title(ui,18,1);name.setText(title);name.setPaddingRelative(ui.dp(8),0,ui.dp(8),0);bar.addView(name,new LinearLayout.LayoutParams(0,-2,1));
+  int size=ui.dp(48);ImageView play=new ImageView(ui.activity);play.setScaleType(ImageView.ScaleType.FIT_CENTER);int pad=size*28/100;play.setPadding(pad,pad,pad,pad);play.setBackground(ui.pressable(0xff1ed760,size/2f));
+  bar.addView(play,new LinearLayout.LayoutParams(size,size));barPlay[0]=play;
+  FrameLayout page=new FrameLayout(ui.activity);page.addView(list,new FrameLayout.LayoutParams(-1,-1));page.addView(bar,new FrameLayout.LayoutParams(-1,ui.dp(56)));
+  list.setOnScrollListener(new AbsListView.OnScrollListener(){
+   public void onScrollStateChanged(AbsListView v,int state){}
+   public void onScroll(AbsListView v,int first,int visible,int total){
+    View header=v.getChildAt(0);float shown=first>0?1f:header==null?0f:Math.max(0f,Math.min(1f,(-header.getTop()-ui.dp(120))/(float)ui.dp(60)));
+    bar.setAlpha(shown);bar.setVisibility(shown>0?View.VISIBLE:View.GONE);
+   }
   });
   return page;
  }
