@@ -8,7 +8,8 @@ import java.util.*;
 /**
  * The queue in our interface, a card over the player: the current track, the queued tracks and
  * the rest of the context in the backend's groups (Now playing, Next in queue, Next from …). A
- * row plays that track; its minus button removes it. The actions above the list start a song or
+ * row plays that track; its minus button removes it; a long press or, where there is room, the ⋮
+ * opens the track menu. The actions above the list start a song or
  * artist radio from the current track, set the sleep timer, open Jam and clear the queued tracks.
  * Back closes the queue.
  */
@@ -76,7 +77,7 @@ final class HuQueue extends LinearLayout implements HuSession.Listener {
  }
  /** A queue row: cover, title (accent while it plays), artists and, for the others, a remove button. */
  private final class Row extends LinearLayout {
-  final ImageView cover,remove;final TextView title,subtitle;Entry entry;
+  final ImageView cover,remove,more;final TextView title,subtitle;Entry entry;
   Row(){
    super(ui.activity);setGravity(Gravity.CENTER_VERTICAL);setMinimumHeight(ui.dp(80));setPaddingRelative(ui.dp(8),ui.dp(6),ui.dp(4),ui.dp(6));setBackground(ui.pressable(0x00000000,ui.dp(14)));
    cover=new HuUi.Cover(ui,ui.dp(6));addView(cover,new LayoutParams(ui.dp(56),ui.dp(56)));
@@ -85,10 +86,15 @@ final class HuQueue extends LinearLayout implements HuSession.Listener {
    subtitle=ui.label("",15,ui.secondary,false);subtitle.setSingleLine(true);subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
    texts.addView(title);texts.addView(subtitle);addView(texts,new LayoutParams(0,-2,1));
    remove=HuControls.button(ui,"encore_icon_minus_alt_24",HuText.get("remove_from_queue"),ui.dp(68),v->{if(entry!=null && removing.add(entry.item.getQueueId())){session.removeAt(entry.index);setAlpha(.4f);}});addView(remove);
+   more=HuControls.button(ui,"encore_icon_more_alt_24",HuMenu.text("more"),ui.dp(56),v->menu());addView(more);
+   setOnLongClickListener(v->menu());
    setOnClickListener(v->{if(entry!=null && !entry.playing)session.skipTo(entry.item.getQueueId());});
   }
+  /** The track menu of this row; episodes have none. */
+  private boolean menu(){HuMenu.Track t=entry==null?null:track(entry);if(t!=null)HuMenu.show(ui,t);return t!=null;}
+  private HuMenu.Track track(Entry e){return HuMenu.Track.of(session,e.item.getDescription(),e.playing);}
   void bind(Entry e){
-   entry=e;MediaDescriptionCompat d=e.item.getDescription();
+   entry=e;more.setVisibility(!HuUi.narrow(ui.activity) && track(e)!=null?VISIBLE:GONE);MediaDescriptionCompat d=e.item.getDescription();
    title.setText(d==null || d.getTitle()==null?"":d.getTitle());title.setTextColor(e.playing?ui.accent:ui.text);
    CharSequence sub=d==null?null:d.getSubtitle();subtitle.setText(sub==null?"":sub);subtitle.setVisibility(sub==null || sub.length()==0?GONE:VISIBLE);
    cover.setImageDrawable(null);HuCovers.into(cover,d==null || d.getIconUri()==null?null:d.getIconUri().toString(),ui.dp(56));

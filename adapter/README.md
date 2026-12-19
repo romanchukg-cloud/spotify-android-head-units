@@ -449,6 +449,16 @@ The rail (the bar on portrait screens) lay on the window's background, so it did
 
 Checked on an Android 13 emulator by day, by night, in portrait and in Arabic. Not yet checked in a car or with right-hand drive.
 
+## After test.22: narrow and portrait screens, and a track menu
+
+Contributed by [DefiniteCoding](https://github.com/DefiniteCoding) in pull requests 127 to 130.
+
+- **Settings** (`HuUi.row`, `HuUi.narrow`): in a pane under 480 dp the control goes on its own line under the title.
+- **Playlist, album and artist pages** (`HuDetail`): narrow pages have a compact header, and a slim bar with back, title and play that appears once the header's buttons have scrolled away. The bar takes its own touches, so a tap on it never reaches the track under it.
+- **Track menu** (`HuMenu`): the ⋮ or a long press on a track in lists, search results and the queue. In the queue the ⋮ is left out of narrow panes; the long press works there too.
+- **Artists** (`HuArtists`): the backend gives a row's artists as one line joined with commas, and some names hold a comma ("Tyler, The Creator"). When the line has several parts, the menu asks Spotify's search which joined parts are an artist, for two seconds at most. `tests/menu/run.sh` checks this.
+- **Mini-player and player:** one row below 900 dp. A title or artist that does not fit scrolls while the music plays and rests when it is paused. The player no longer has the "Now playing" label.
+
 ## After test.21: when Spotify asks for Premium
 
 A real sign-in on a car with test.21 showed why people saw "Unknown error.": Spotify's server answered `401 login_needs_premium`, which neither login screen words, though the backend has the text (`error_message_premium_account_required`).

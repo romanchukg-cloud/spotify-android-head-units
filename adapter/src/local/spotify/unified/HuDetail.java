@@ -161,6 +161,8 @@ final class HuDetail {
   */
  private static View pinned(HuUi ui,ListView list,String title,Runnable back,ImageView[] barPlay){
   LinearLayout bar=new LinearLayout(ui.activity);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setBackgroundColor(ui.card);bar.setPaddingRelative(ui.dp(8),0,ui.dp(12),0);bar.setAlpha(0);bar.setVisibility(View.GONE);
+  // A tap on the title must not reach the track hidden under the bar.
+  bar.setClickable(true);
   ImageView backButton=HuControls.button(ui,"encore_icon_chevron_left_24",HuText.get("back"),ui.dp(52),v->back.run());
   if(backButton.getDrawable()!=null)backButton.getDrawable().setAutoMirrored(true);
   bar.addView(backButton);

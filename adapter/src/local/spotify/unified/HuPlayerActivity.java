@@ -211,7 +211,6 @@ public final class HuPlayerActivity extends Activity {
   String q=heard==null || heard.isEmpty() || heard.get(0)==null?"":heard.get(0).trim();if(q.isEmpty())return;
   searchFor(q,true);
  }
- /** Searches on the search page (from the microphone or a link), opening it once the tabs are loaded. */
  /** A search from the track menu (an artist found by name); closes the player and queue over it first. */
  void openSearch(String q){closeQueue();collapse();searchFor(q,false);}
  /**
@@ -220,6 +219,7 @@ public final class HuPlayerActivity extends Activity {
   */
  void openArtistByName(String name){
   session.search(name,items->{
+   if(isFinishing() || isDestroyed())return;
    for(MediaItem i:items)if(HuBrowse.artist(i) && HuBrowse.title(i).equalsIgnoreCase(name)){openPage(HuBrowse.uri(HuBrowse.id(i)),name,null);return;}
    openSearch(name);
   });
@@ -230,7 +230,7 @@ public final class HuPlayerActivity extends Activity {
   HuDetail.Target t=new HuDetail.Target(HuBrowse.uri(uri)+"?ref=search",title,"",icon,null);
   levels.push(new Level(detail,current));detail=t;place(detailView(t),1);
  }
- /** Shows a query on the search page; with play, as a voice search does, the best match also starts playing. */
+ /** Shows a query on the search page (from the microphone, a link or the track menu), opening it once the tabs are loaded; with play, as a voice search does, the best match also starts playing. */
  private void searchFor(String q,boolean play){
   if(search!=null && detail==null && "search".equals(page)){if(play)search.spoken(q);else search.showResults(q);}
   else{pendingVoice=q;pendingPlay=play;if(!ids.isEmpty())show("search");}

@@ -111,7 +111,7 @@ final class HuMiniPlayer extends LinearLayout implements HuSession.Listener {
  private final HuConnect.Listener connect;
  public void changed(HuSession s){
   // A playback error (Premium required, no connection) shows in place of the artist.
-  String t=s.title(),error=s.playbackError();title.setText(t==null?HuText.get("nothing_playing"):t);
+  String t=s.title(),error=s.playbackError();HuControls.text(title,t==null?HuText.get("nothing_playing"):t);HuControls.scroll(title,s.playing());
   // Another device plays (Spotify Connect): its name in green in place of the artist.
   artist.setText(error!=null?error:away!=null?away:s.artist()==null?"":s.artist());artist.setTextColor(error!=null?0xffe22134:away!=null?ui.accent:ui.secondary);
   HuControls.playing(ui,play,s.playing());HuControls.custom(ui,like,s.like(),s.liked());

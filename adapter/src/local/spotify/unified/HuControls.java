@@ -35,11 +35,15 @@ final class HuControls {
   try{if(a.getIcon()!=0){d=ui.activity.getDrawable(a.getIcon()).mutate();d.setTint(active?ui.accent:ui.text);}}catch(RuntimeException ignored){}
   b.setImageDrawable(d);b.setContentDescription(a.getName());
  }
- /** One line that scrolls, with a faded edge, instead of being cut off when it does not fit; a text that fits stays still. */
+ /** One line that scrolls, with a faded edge, instead of being cut off when it does not fit; a text that fits stays still. It moves only while scroll() says so. */
  static void marquee(HuUi ui,TextView t){
-  t.setSingleLine(true);t.setEllipsize(android.text.TextUtils.TruncateAt.MARQUEE);t.setMarqueeRepeatLimit(-1);t.setSelected(true);
+  t.setSingleLine(true);t.setEllipsize(android.text.TextUtils.TruncateAt.MARQUEE);t.setMarqueeRepeatLimit(-1);
   t.setHorizontalFadingEdgeEnabled(true);t.setFadingEdgeLength(ui.dp(16));
  }
+ /** Moves a marquee text while the music plays; paused, it rests at its start. */
+ static void scroll(TextView t,boolean playing){if(t.isSelected()!=playing)t.setSelected(playing);}
+ /** Sets a text only when it changed: setting the same one would start its marquee again. */
+ static void text(TextView t,CharSequence s){if(!android.text.TextUtils.equals(t.getText(),s))t.setText(s);}
  static TextView title(HuUi ui,float sp,int lines){
   TextView t=ui.label("",sp,ui.text,true);t.setMaxLines(lines);t.setEllipsize(android.text.TextUtils.TruncateAt.END);t.setGravity(Gravity.START);return t;
  }
