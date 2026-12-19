@@ -47,7 +47,7 @@ public final class HeadUnitSettingsActivity extends Activity {
   stepper.addView(ui.circle("−",HuText.get("scale")+" −",v->{if(scale[0]>80){scale[0]-=5;value.setText(scale[0]+"%");Bundle change=new Bundle();change.putInt("scale",scale[0]);save(change);}}));
   stepper.addView(value);
   stepper.addView(ui.circle("+",HuText.get("scale")+" +",v->{if(scale[0]<130){scale[0]+=5;value.setText(scale[0]+"%");Bundle change=new Bundle();change.putInt("scale",scale[0]);save(change);}}));
-  appearance.addView(ui.row(HuText.get("scale"),null,stepper));
+  appearance.addView(ui.row(HuText.get("scale"),HuUi.narrow(this)?HuText.get("scale_hint"):null,stepper));
   ui.divider(appearance);
   // The steering wheel: as the car says, or set by hand; the hint says what the car reports.
   String[] sides={HeadUnitDriver.AUTO,HeadUnitDriver.LEFT,HeadUnitDriver.RIGHT};int[] side={Math.max(0,java.util.Arrays.asList(sides).indexOf(b.getString("drive_side",HeadUnitDriver.AUTO)))};
