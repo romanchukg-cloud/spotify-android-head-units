@@ -17,6 +17,8 @@ import java.util.*;
  * backend's sign-in request and opens its sign-in screen.
  */
 public final class HuPlayerActivity extends Activity {
+ /** The height (dp) of the navigation bar on a portrait screen; its items keep a touch target of 76 dp. */
+ private static final int NAV_BAR=88;
  private HuUi ui;private HuSession session;private HuRail rail;private FrameLayout content;private HuNowPlaying player;
  /** The page the content card shows (one that leaves stays drawn a moment longer in its overlay). */
  private View current;
@@ -55,7 +57,7 @@ public final class HuPlayerActivity extends Activity {
   // The stage holds the content card with the mini-player and, over both, the player: it covers
   // them at full height and leaves the navigation in view.
   FrameLayout stage=new FrameLayout(this);
-  if(bar){shell.addView(stage,new LinearLayout.LayoutParams(-1,0,1));LinearLayout.LayoutParams railParams=new LinearLayout.LayoutParams(-1,ui.dp(104));railParams.topMargin=gap;shell.addView(rail,railParams);}
+  if(bar){shell.addView(stage,new LinearLayout.LayoutParams(-1,0,1));LinearLayout.LayoutParams railParams=new LinearLayout.LayoutParams(-1,ui.dp(NAV_BAR));railParams.topMargin=gap;shell.addView(rail,railParams);}
   else{
    // The navigation rail is on the driver's side: the start, or the end with right-hand drive.
    LinearLayout.LayoutParams stageParams=new LinearLayout.LayoutParams(0,-1,1),railParams=new LinearLayout.LayoutParams(ui.dp(120),-1);
@@ -67,7 +69,7 @@ public final class HuPlayerActivity extends Activity {
   column.addView(content,new LinearLayout.LayoutParams(-1,0,1));
   HuMiniPlayer mini=new HuMiniPlayer(ui,accent,this::expand);
   LinearLayout.LayoutParams miniParams=new LinearLayout.LayoutParams(-1,-2);miniParams.topMargin=gap;column.addView(mini,miniParams);
-  float stageWidth=cf.screenWidthDp-(bar?0:126)-6,stageHeight=cf.screenHeightDp-(bar?110:0)-6;contentWidth=stageWidth;contentHeight=stageHeight-110;
+  float stageWidth=cf.screenWidthDp-(bar?0:126)-6,stageHeight=cf.screenHeightDp-(bar?NAV_BAR+6:0)-6;contentWidth=stageWidth;contentHeight=stageHeight-110;
   player=new HuNowPlaying(ui,accent,stageWidth,stageHeight,this::collapse,this::openQueue);player.setVisibility(View.GONE);stage.addView(player,new FrameLayout.LayoutParams(-1,-1));
   queue=new HuQueue(ui,this::closeQueue);queue.setVisibility(View.GONE);stage.addView(queue,new FrameLayout.LayoutParams(-1,-1));
   setContentView(root);
