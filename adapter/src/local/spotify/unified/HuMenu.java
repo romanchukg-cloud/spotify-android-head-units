@@ -38,7 +38,10 @@ final class HuMenu {
  }
  private static final class Entry {
   final String icon,label;final boolean more;final Runnable run;
-  Entry(String icon,String label,boolean more,Runnable run){this.icon=icon;this.label=label;this.more=more;this.run=run;}
+  /** Whether the entry still applies, checked as the session changes; null when it always does. */
+  final java.util.function.BooleanSupplier applies;
+  Entry(String icon,String label,boolean more,Runnable run){this(icon,label,more,run,null);}
+  Entry(String icon,String label,boolean more,Runnable run,java.util.function.BooleanSupplier applies){this.icon=icon;this.label=label;this.more=more;this.run=run;this.applies=applies;}
  }
 
  static void show(HuUi ui,Track t){
@@ -86,7 +89,11 @@ final class HuMenu {
   List<Entry> e=new ArrayList<>();
   HuPlayerActivity page=ui.activity instanceof HuPlayerActivity?(HuPlayerActivity)ui.activity:null;
   android.support.v4.media.session.PlaybackStateCompat.CustomAction like=t.playing?session.like():null;
-  if(like!=null)e.add(new Entry(session.liked()?"encore_icon_heart_active_24":"encore_icon_heart_24",like.getName().toString(),false,()->{session.send(like);dialog.dismiss();}));
+  if(like!=null){
+   // The music can move on while the menu is open: the like is for the track the menu shows only.
+   java.util.function.BooleanSupplier applies=()->HuMenuRules.likeApplies(t.uri,like.getAction(),session.trackUri(),session.like()==null?null:session.like().getAction());
+   e.add(new Entry(session.liked()?"encore_icon_heart_active_24":"encore_icon_heart_24",like.getName().toString(),false,()->{if(applies.getAsBoolean())session.send(session.like());dialog.dismiss();},applies));
+  }
   List<String> names=t.names();
   if(page!=null && (t.artistUri!=null || !names.isEmpty())){
    boolean several=names.size()>1;
@@ -145,8 +152,17 @@ final class HuMenu {
    ImageView i=new ImageView(ui.activity);i.setImageDrawable(HuControls.icon(ui.activity,e.icon,ui.text));r.addView(i,new LinearLayout.LayoutParams(ui.dp(32),ui.dp(32)));
    TextView l=ui.label(e.label,19,ui.text,false);l.setSingleLine(true);l.setEllipsize(android.text.TextUtils.TruncateAt.END);l.setPaddingRelative(ui.dp(16),0,ui.dp(8),0);r.addView(l,new LinearLayout.LayoutParams(0,-2,1));
    if(e.more){ImageView m=new ImageView(ui.activity);m.setImageDrawable(HuControls.icon(ui.activity,"encore_icon_chevron_right_24",ui.secondary));if(ui.rhd)m.setScaleX(-1);r.addView(m,new LinearLayout.LayoutParams(ui.dp(24),ui.dp(24)));}
-   r.setContentDescription(e.label);r.setOnClickListener(v->e.run.run());rows.addView(r);
+   r.setContentDescription(e.label);r.setOnClickListener(v->e.run.run());if(e.applies!=null)follow(ui,r,e.applies);rows.addView(r);
   }
+ }
+ /** Greys a row out, in place, while its entry does not apply. */
+ private static void follow(HuUi ui,View row,java.util.function.BooleanSupplier applies){
+  HuSession session=HuSession.get(ui.activity);
+  HuSession.Listener listener=s->{boolean on=applies.getAsBoolean();row.setEnabled(on);row.setAlpha(on?1f:.4f);};
+  row.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+   public void onViewAttachedToWindow(View v){session.add(listener);}
+   public void onViewDetachedFromWindow(View v){session.remove(listener);}
+  });
  }
  static String text(String key){
   String lang=Locale.getDefault().getLanguage();int row=lang.equals("uk")?1:lang.equals("ru")?2:lang.equals("ar")?3:lang.equals("zh")?4:0;
