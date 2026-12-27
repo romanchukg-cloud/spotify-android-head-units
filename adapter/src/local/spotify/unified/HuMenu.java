@@ -132,14 +132,16 @@ final class HuMenu {
  /** The artists of a split line: searches the joined parts one after another, for two seconds at most. */
  private static void artists(HuSession session,List<String> parts,java.util.function.Consumer<List<String>> done){
   android.os.Handler main=new android.os.Handler(android.os.Looper.getMainLooper());Iterator<String> next=HuArtists.candidates(parts).iterator();
-  Set<String> known=new HashSet<>();boolean[] over={false};
-  Runnable finish=()->{if(over[0])return;over[0]=true;done.accept(HuArtists.join(parts,known));};
-  main.postDelayed(finish,2000);
+  Set<String> known=new HashSet<>();boolean[] over={false},answered={true};
+  Runnable finish=()->{if(over[0])return;over[0]=true;done.accept(HuArtists.choices(parts,known,answered[0]));};
+  Runnable late=()->{answered[0]=false;finish.run();};main.postDelayed(late,2000);
   Runnable[] step={null};
   step[0]=()->{
    if(over[0])return;
-   if(!next.hasNext()){main.removeCallbacks(finish);finish.run();return;}
+   if(!next.hasNext()){main.removeCallbacks(late);finish.run();return;}
    session.search(next.next(),items->{
+    // An error comes as no results at all.
+    if(items.isEmpty())answered[0]=false;
     for(MediaBrowserCompat.MediaItem i:items)if(HuBrowse.artist(i))known.add(HuArtists.key(HuBrowse.title(i)));
     step[0].run();
    });

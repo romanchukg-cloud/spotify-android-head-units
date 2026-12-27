@@ -27,5 +27,12 @@ final class HuArtists {
   }
   return out;
  }
+ /**
+  * The choices to offer. When the searches did not all answer, a comma may still belong to a name, so
+  * the whole line is one more choice, after the parts.
+  */
+ static List<String> choices(List<String> parts,Set<String> known,boolean answered){
+  List<String> out=join(parts,known);if(!answered && out.size()>1)out.add(String.join(", ",parts));return out;
+ }
  static String key(String name){return name.trim().toLowerCase(Locale.ROOT);}
 }
