@@ -49,8 +49,9 @@ final class HuMiniPlayer extends LinearLayout implements HuSession.Listener {
   cover.setOnClickListener(v->expand.run());texts.setOnClickListener(v->expand.run());this.expand=expand;slop=android.view.ViewConfiguration.get(ui.activity).getScaledTouchSlop();
   skip=new HuSkipSwipe(ui,session,cover,texts);
   progress.setColor(ui.text);track.setColor(ui.text);track.setAlpha(46);
-  // Right-hand drive mirrors the card: the controls on the right, the title next to the cover.
-  if(ui.rhd)setLayoutDirection(ui.activity.getResources().getConfiguration().getLayoutDirection()==LAYOUT_DIRECTION_RTL?LAYOUT_DIRECTION_LTR:LAYOUT_DIRECTION_RTL);
+  // Right-hand drive mirrors the card: the controls on the right, the title next to the cover. The
+  // driver's side alone decides, so a right-to-left language does not move the controls away from the driver.
+  setLayoutDirection(ui.rhd?LAYOUT_DIRECTION_RTL:LAYOUT_DIRECTION_LTR);
   connect=s->{String a=HuConnect.elsewhere(s)?String.format(HuText.get("playing_on"),HuConnect.name(HuConnect.active(s))):null;if(java.util.Objects.equals(a,away))return;away=a;changed(session);};
  }
 
