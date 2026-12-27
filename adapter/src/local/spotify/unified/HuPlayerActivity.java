@@ -59,9 +59,9 @@ public final class HuPlayerActivity extends Activity {
   FrameLayout stage=new FrameLayout(this);
   if(bar){shell.addView(stage,new LinearLayout.LayoutParams(-1,0,1));LinearLayout.LayoutParams railParams=new LinearLayout.LayoutParams(-1,ui.dp(NAV_BAR));railParams.topMargin=gap;shell.addView(rail,railParams);}
   else{
-   // The navigation rail is on the driver's side: the start, or the end with right-hand drive.
+   // The navigation rail is on the driver's side in every language: the left, or the right with right-hand drive.
    LinearLayout.LayoutParams stageParams=new LinearLayout.LayoutParams(0,-1,1),railParams=new LinearLayout.LayoutParams(ui.dp(120),-1);
-   if(ui.rhd){railParams.setMarginStart(gap);shell.addView(stage,stageParams);shell.addView(rail,railParams);}
+   if(ui.driverAtEnd()){railParams.setMarginStart(gap);shell.addView(stage,stageParams);shell.addView(rail,railParams);}
    else{railParams.setMarginEnd(gap);shell.addView(rail,railParams);shell.addView(stage,stageParams);}
   }
   LinearLayout column=new LinearLayout(this);column.setOrientation(LinearLayout.VERTICAL);stage.addView(column,new FrameLayout.LayoutParams(-1,-1));
