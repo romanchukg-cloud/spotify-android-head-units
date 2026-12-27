@@ -11,6 +11,11 @@ final class HuUi {
  final Activity activity;final boolean dark;
  /** Right-hand drive (HeadUnitDriver): the driver's controls move to the right, the cover to the left. */
  boolean rhd;
+ /**
+  * Whether the driver is at the end of a row that follows the language: with right-hand drive, or
+  * with left-hand drive in right-to-left languages, where the row starts on the right.
+  */
+ boolean driverAtEnd(){return rhd!=(activity.getResources().getConfiguration().getLayoutDirection()==View.LAYOUT_DIRECTION_RTL);}
  final int bg,card,text,secondary,divider,accent,control,selected,selectedInk;
  HuUi(Activity a){
   activity=a;dark=(a.getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;
