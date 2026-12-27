@@ -46,6 +46,7 @@ final class HuMenu {
 
  static void show(HuUi ui,Track t){
   HuSession session=HuSession.get(ui.activity);
+  if(ui.activity instanceof HuPlayerActivity)((HuPlayerActivity)ui.activity).cancelLookup();
   Dialog dialog=dialog(ui);
   LinearLayout card=new LinearLayout(ui.activity);card.setOrientation(LinearLayout.VERTICAL);card.setBackground(HuUi.round(ui.card,ui.dp(22)));card.setPadding(ui.dp(16),ui.dp(20),ui.dp(16),ui.dp(12));
   card.addView(header(ui,t));
@@ -66,7 +67,7 @@ final class HuMenu {
  /** Opens the track's artist: the page for the artist link, a search by name without one, a choice first for several artists. */
  static void goToArtist(HuUi ui,Track t){
   if(!(ui.activity instanceof HuPlayerActivity))return;
-  HuPlayerActivity page=(HuPlayerActivity)ui.activity;List<String> names=t.names();
+  HuPlayerActivity page=(HuPlayerActivity)ui.activity;List<String> names=t.names();page.cancelLookup();
   if(names.size()>1){Dialog d=dialog(ui);pickArtist(ui,t,names,d,page);d.show();}
   else openArtist(page,t,names);
  }
