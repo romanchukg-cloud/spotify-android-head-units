@@ -19,9 +19,11 @@ final class HuSearch {
  final View view;private final HuUi ui;private final HuSession session;private final EditText field;private final ImageView clear;
  private final HuList results;private final LinearLayout recents;private final ScrollView recentScroll;private final TextView message;private final FrameLayout body;private View loading;
  private final Runnable run=this::search;private String shown;
+ /** The user starts another search: whatever they waited for before no longer counts. */
+ private final Runnable searching;
 
- HuSearch(HuUi ui,String query,HuPages.Open open,Runnable voice){
-  this.ui=ui;session=HuSession.get(ui.activity);
+ HuSearch(HuUi ui,String query,HuPages.Open open,Runnable voice,Runnable searching){
+  this.ui=ui;this.searching=searching;session=HuSession.get(ui.activity);
   LinearLayout page=new LinearLayout(ui.activity);page.setOrientation(LinearLayout.VERTICAL);page.setPadding(ui.dp(16),ui.dp(HuUi.wide(ui.activity)?16:8),ui.dp(16),0);view=page;
   // The field: search icon, text and clear in a pill; the microphone beside it.
   LinearLayout bar=new LinearLayout(ui.activity);bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -31,7 +33,7 @@ final class HuSearch {
   Typeface f=ui.font(false);if(f!=null)field.setTypeface(f);
   field.setInputType(InputType.TYPE_CLASS_TEXT);field.setImeOptions(EditorInfo.IME_ACTION_SEARCH|EditorInfo.IME_FLAG_NO_EXTRACT_UI);field.setPaddingRelative(ui.dp(14),0,ui.dp(8),0);
   pill.addView(field,new LinearLayout.LayoutParams(0,ui.dp(72),1));
-  clear=HuControls.button(ui,"encore_icon_x_24",HuText.get("clear"),ui.dp(60),v->field.setText(""));clear.setVisibility(View.INVISIBLE);pill.addView(clear);
+  clear=HuControls.button(ui,"encore_icon_x_24",HuText.get("clear"),ui.dp(60),v->{searching.run();field.setText("");});clear.setVisibility(View.INVISIBLE);pill.addView(clear);
   // The microphone is nearest the driver's hand: first (on the right in right-to-left languages),
   // or last with right-hand drive.
   bar.addView(pill,new LinearLayout.LayoutParams(0,ui.dp(72),1));
@@ -54,13 +56,15 @@ final class HuSearch {
   field.addTextChangedListener(new TextWatcher(){
    public void beforeTextChanged(CharSequence s,int a,int b,int c){}public void onTextChanged(CharSequence s,int a,int b,int c){}
    public void afterTextChanged(Editable e){
+    // Typed, not set by the page itself (a restored query), which has no focus then.
+    if(field.hasFocus())searching.run();
     clear.setVisibility(e.length()>0?View.VISIBLE:View.INVISIBLE);view.removeCallbacks(run);
     if(e.toString().trim().isEmpty())idle();else view.postDelayed(run,DELAY);
    }
   });
   field.setOnEditorActionListener((v,action,event)->{
    if(action!=EditorInfo.IME_ACTION_SEARCH && (event==null || event.getKeyCode()!=KeyEvent.KEYCODE_ENTER))return false;
-   view.removeCallbacks(run);search();remember(field.getText().toString());hideKeyboard();return true;
+   searching.run();view.removeCallbacks(run);search();remember(field.getText().toString());hideKeyboard();return true;
   });
   if(query!=null && !query.trim().isEmpty()){field.setText(query);field.setSelection(query.length());}else idle();
  }
@@ -94,7 +98,7 @@ final class HuSearch {
    LinearLayout row=new LinearLayout(ui.activity);row.setGravity(Gravity.CENTER_VERTICAL);row.setMinimumHeight(ui.dp(72));row.setPaddingRelative(ui.dp(12),0,ui.dp(12),0);row.setBackground(ui.pressable(0x00000000,ui.dp(14)));
    ImageView i=new ImageView(ui.activity);i.setImageDrawable(HuControls.icon(ui.activity,"encore_icon_recently_played_24",ui.secondary));row.addView(i,new LinearLayout.LayoutParams(ui.dp(28),ui.dp(28)));
    TextView t=ui.label(q,19,ui.text,false);t.setSingleLine(true);t.setEllipsize(TextUtils.TruncateAt.END);t.setPaddingRelative(ui.dp(18),0,0,0);row.addView(t,new LinearLayout.LayoutParams(0,-2,1));
-   row.setOnClickListener(v->{hideKeyboard();field.setText(q);field.setSelection(q.length());view.removeCallbacks(run);search();remember(q);});
+   row.setOnClickListener(v->{searching.run();hideKeyboard();field.setText(q);field.setSelection(q.length());view.removeCallbacks(run);search();remember(q);});
    recents.addView(row,new LinearLayout.LayoutParams(-1,-2));
   }
   TextView clearAll=ui.label(HuText.get("clear_recent"),17,ui.text,true);clearAll.setGravity(Gravity.CENTER);clearAll.setMinHeight(ui.dp(64));clearAll.setPadding(ui.dp(28),0,ui.dp(28),0);

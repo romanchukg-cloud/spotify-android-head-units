@@ -174,12 +174,13 @@ public final class HuPlayerActivity extends Activity {
    case "recents":v=HuPages.grid(ui,HuText.get("recents"),ids.get("recents"),open,null);break;
    case "browse":v=HuPages.grid(ui,HuText.get("browse"),ids.get("browse"),open,null);break;
    case "library":v=HuPages.library(ui,ids.get("library"),open);break;
-   default:search=new HuSearch(ui,searchQuery,open,this::listen);v=search.view;
+   default:search=new HuSearch(ui,searchQuery,open,this::listen,this::cancelLookup);v=search.view;
   }
   tabs.put(key,v);return v;
  }
  /** A card: pages for browsable items (the current page stays below for back); playable ones play. */
  private void open(MediaItem item){
+  cancelLookup();
   if(!item.isBrowsable()){session.playItem(HuBrowse.id(item));return;}
   levels.push(new Level(detail,current));
   detail=HuDetail.Target.of(item);place(detailView(detail),1);
@@ -188,6 +189,7 @@ public final class HuPlayerActivity extends Activity {
   return HuBrowse.kind(t.id)!=null?HuDetail.page(ui,t,contentWidth,contentHeight,this::back,this::open):HuPages.grid(ui,t.title,t.id,this::open,this::back);
  }
  private void back(){
+  cancelLookup();
   Level l=levels.poll();if(l==null){detail=null;place(tab(page),-1);return;}
   detail=l.target;place(l.view!=null?l.view:l.target==null?tab(page):detailView(l.target),-1);
  }
@@ -203,7 +205,7 @@ public final class HuPlayerActivity extends Activity {
   if(signInPanel!=null)content.addView(signInPanel,new FrameLayout.LayoutParams(-1,-1));
  }
  /** The microphone: the head unit's speech recognition; the text comes back to the search page. */
- private void listen(){try{startActivityForResult(HeadUnitVoice.recognizer(),VOICE);}catch(ActivityNotFoundException e){android.util.Log.w("SpotifyHU","Voice search unavailable",e);}}
+ private void listen(){cancelLookup();try{startActivityForResult(HeadUnitVoice.recognizer(),VOICE);}catch(ActivityNotFoundException e){android.util.Log.w("SpotifyHU","Voice search unavailable",e);}}
  protected void onActivityResult(int request,int result,Intent data){
   super.onActivityResult(request,result,data);
   if(request!=VOICE || result!=RESULT_OK || data==null)return;
@@ -214,15 +216,22 @@ public final class HuPlayerActivity extends Activity {
  /** A search from the track menu (an artist found by name); closes the player and queue over it first. */
  void openSearch(String q){closeQueue();collapse();searchFor(q,false);}
  /**
+  * The artist being looked up by name; anything the user opens, closes or searches meanwhile cancels it,
+  * so a late answer cannot take them away from there. Pages placed without the user (the tabs once they
+  * are loaded) do not, so place() and show() leave it alone.
+  */
+ private final HuLatest lookup=new HuLatest();
+ void cancelLookup(){lookup.cancel();}
+ /**
   * The page of the artist with this name, for a track that carries no artist link (a row in a list): the
   * first search hit that is an artist of exactly this name; without one, the search results themselves.
   */
  void openArtistByName(String name){
-  session.search(name,items->{
+  session.search(name,lookup.only(items->{
    if(isFinishing() || isDestroyed())return;
    for(MediaItem i:items)if(HuBrowse.artist(i) && HuBrowse.title(i).equalsIgnoreCase(name)){openPage(HuBrowse.uri(HuBrowse.id(i)),name,null);return;}
    openSearch(name);
-  });
+  }));
  }
  /** A page for a Spotify URI from the track menu (artist, album); closes the player and queue over it first. */
  void openPage(String uri,String title,String icon){
@@ -232,6 +241,7 @@ public final class HuPlayerActivity extends Activity {
  }
  /** Shows a query on the search page (from the microphone, a link or the track menu), opening it once the tabs are loaded; with play, as a voice search does, the best match also starts playing. */
  private void searchFor(String q,boolean play){
+  cancelLookup();
   if(search!=null && detail==null && "search".equals(page)){if(play)search.spoken(q);else search.showResults(q);}
   else{pendingVoice=q;pendingPlay=play;if(!ids.isEmpty())show("search");}
  }
@@ -262,23 +272,27 @@ public final class HuPlayerActivity extends Activity {
   * leaves faster, accelerating; reopened while it is still leaving, it turns back from where it is.
   */
  private void expand(){
+  cancelLookup();
   if(expanded)return;expanded=true;
   if(player.getVisibility()!=View.VISIBLE){player.setVisibility(View.VISIBLE);player.setTranslationY(player.getHeight()>0?player.getHeight():getResources().getDisplayMetrics().heightPixels);}
   player.animate().cancel();player.animate().translationY(0).setStartDelay(0).setDuration(HuMotion.LONG).setInterpolator(HuMotion.ENTER).start();
  }
  /** The queue: a card over the player, coming in from the end side; back closes it. */
  private void openQueue(){
+  cancelLookup();
   if(queueOpen)return;queueOpen=true;queue.opened();
   float shift=ui.dp(48)*(queue.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL?-1:1);
   if(queue.getVisibility()!=View.VISIBLE){queue.setVisibility(View.VISIBLE);queue.setAlpha(0);queue.setTranslationX(shift);}
   queue.animate().cancel();queue.animate().alpha(1).translationX(0).setStartDelay(0).setDuration(HuMotion.MEDIUM).setInterpolator(HuMotion.ENTER).start();
  }
  private void closeQueue(){
+  cancelLookup();
   if(!queueOpen)return;queueOpen=false;
   float shift=ui.dp(48)*(queue.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL?-1:1);
   queue.animate().cancel();queue.animate().alpha(0).translationX(shift).setStartDelay(0).setDuration(HuMotion.SHORT).setInterpolator(HuMotion.EXIT).withEndAction(()->{if(!queueOpen)queue.setVisibility(View.GONE);}).start();
  }
  private void collapse(){
+  cancelLookup();
   if(!expanded)return;expanded=false;
   player.animate().cancel();player.animate().translationY(player.getHeight()).setStartDelay(0).setDuration(250).setInterpolator(HuMotion.EXIT).withEndAction(()->{if(!expanded)player.setVisibility(View.GONE);}).start();
  }
@@ -295,5 +309,5 @@ public final class HuPlayerActivity extends Activity {
   }catch(RuntimeException ignored){}
  }
  /** Back: closes the queue, collapses the player, then goes back through the pages, then to Home, then leaves. */
- public void onBackPressed(){if(queueOpen)closeQueue();else if(expanded)collapse();else if(detail!=null)back();else if(!"home".equals(page) && !ids.isEmpty())show("home");else super.onBackPressed();}
+ public void onBackPressed(){if(queueOpen)closeQueue();else if(expanded)collapse();else if(detail!=null)back();else if(!"home".equals(page) && !ids.isEmpty()){cancelLookup();show("home");}else super.onBackPressed();}
 }

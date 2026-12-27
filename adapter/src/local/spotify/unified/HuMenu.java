@@ -38,11 +38,15 @@ final class HuMenu {
  }
  private static final class Entry {
   final String icon,label;final boolean more;final Runnable run;
-  Entry(String icon,String label,boolean more,Runnable run){this.icon=icon;this.label=label;this.more=more;this.run=run;}
+  /** Whether the entry still applies, checked as the session changes; null when it always does. */
+  final java.util.function.BooleanSupplier applies;
+  Entry(String icon,String label,boolean more,Runnable run){this(icon,label,more,run,null);}
+  Entry(String icon,String label,boolean more,Runnable run,java.util.function.BooleanSupplier applies){this.icon=icon;this.label=label;this.more=more;this.run=run;this.applies=applies;}
  }
 
  static void show(HuUi ui,Track t){
   HuSession session=HuSession.get(ui.activity);
+  if(ui.activity instanceof HuPlayerActivity)((HuPlayerActivity)ui.activity).cancelLookup();
   Dialog dialog=dialog(ui);
   LinearLayout card=new LinearLayout(ui.activity);card.setOrientation(LinearLayout.VERTICAL);card.setBackground(HuUi.round(ui.card,ui.dp(22)));card.setPadding(ui.dp(16),ui.dp(20),ui.dp(16),ui.dp(12));
   card.addView(header(ui,t));
@@ -63,7 +67,7 @@ final class HuMenu {
  /** Opens the track's artist: the page for the artist link, a search by name without one, a choice first for several artists. */
  static void goToArtist(HuUi ui,Track t){
   if(!(ui.activity instanceof HuPlayerActivity))return;
-  HuPlayerActivity page=(HuPlayerActivity)ui.activity;List<String> names=t.names();
+  HuPlayerActivity page=(HuPlayerActivity)ui.activity;List<String> names=t.names();page.cancelLookup();
   if(names.size()>1){Dialog d=dialog(ui);pickArtist(ui,t,names,d,page);d.show();}
   else openArtist(page,t,names);
  }
@@ -86,7 +90,11 @@ final class HuMenu {
   List<Entry> e=new ArrayList<>();
   HuPlayerActivity page=ui.activity instanceof HuPlayerActivity?(HuPlayerActivity)ui.activity:null;
   android.support.v4.media.session.PlaybackStateCompat.CustomAction like=t.playing?session.like():null;
-  if(like!=null)e.add(new Entry(session.liked()?"encore_icon_heart_active_24":"encore_icon_heart_24",like.getName().toString(),false,()->{session.send(like);dialog.dismiss();}));
+  if(like!=null){
+   // The music can move on while the menu is open: the like is for the track the menu shows only.
+   java.util.function.BooleanSupplier applies=()->HuMenuRules.likeApplies(t.uri,like.getAction(),session.trackUri(),session.like()==null?null:session.like().getAction());
+   e.add(new Entry(session.liked()?"encore_icon_heart_active_24":"encore_icon_heart_24",like.getName().toString(),false,()->{if(applies.getAsBoolean())session.send(session.like());dialog.dismiss();},applies));
+  }
   List<String> names=t.names();
   if(page!=null && (t.artistUri!=null || !names.isEmpty())){
    boolean several=names.size()>1;
@@ -124,14 +132,16 @@ final class HuMenu {
  /** The artists of a split line: searches the joined parts one after another, for two seconds at most. */
  private static void artists(HuSession session,List<String> parts,java.util.function.Consumer<List<String>> done){
   android.os.Handler main=new android.os.Handler(android.os.Looper.getMainLooper());Iterator<String> next=HuArtists.candidates(parts).iterator();
-  Set<String> known=new HashSet<>();boolean[] over={false};
-  Runnable finish=()->{if(over[0])return;over[0]=true;done.accept(HuArtists.join(parts,known));};
-  main.postDelayed(finish,2000);
+  Set<String> known=new HashSet<>();boolean[] over={false},answered={true};
+  Runnable finish=()->{if(over[0])return;over[0]=true;done.accept(HuArtists.choices(parts,known,answered[0]));};
+  Runnable late=()->{answered[0]=false;finish.run();};main.postDelayed(late,2000);
   Runnable[] step={null};
   step[0]=()->{
    if(over[0])return;
-   if(!next.hasNext()){main.removeCallbacks(finish);finish.run();return;}
+   if(!next.hasNext()){main.removeCallbacks(late);finish.run();return;}
    session.search(next.next(),items->{
+    // An error comes as no results at all.
+    if(items.isEmpty())answered[0]=false;
     for(MediaBrowserCompat.MediaItem i:items)if(HuBrowse.artist(i))known.add(HuArtists.key(HuBrowse.title(i)));
     step[0].run();
    });
@@ -145,8 +155,17 @@ final class HuMenu {
    ImageView i=new ImageView(ui.activity);i.setImageDrawable(HuControls.icon(ui.activity,e.icon,ui.text));r.addView(i,new LinearLayout.LayoutParams(ui.dp(32),ui.dp(32)));
    TextView l=ui.label(e.label,19,ui.text,false);l.setSingleLine(true);l.setEllipsize(android.text.TextUtils.TruncateAt.END);l.setPaddingRelative(ui.dp(16),0,ui.dp(8),0);r.addView(l,new LinearLayout.LayoutParams(0,-2,1));
    if(e.more){ImageView m=new ImageView(ui.activity);m.setImageDrawable(HuControls.icon(ui.activity,"encore_icon_chevron_right_24",ui.secondary));if(ui.rhd)m.setScaleX(-1);r.addView(m,new LinearLayout.LayoutParams(ui.dp(24),ui.dp(24)));}
-   r.setContentDescription(e.label);r.setOnClickListener(v->e.run.run());rows.addView(r);
+   r.setContentDescription(e.label);r.setOnClickListener(v->e.run.run());if(e.applies!=null)follow(ui,r,e.applies);rows.addView(r);
   }
+ }
+ /** Greys a row out, in place, while its entry does not apply. */
+ private static void follow(HuUi ui,View row,java.util.function.BooleanSupplier applies){
+  HuSession session=HuSession.get(ui.activity);
+  HuSession.Listener listener=s->{boolean on=applies.getAsBoolean();row.setEnabled(on);row.setAlpha(on?1f:.4f);};
+  row.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+   public void onViewAttachedToWindow(View v){session.add(listener);}
+   public void onViewDetachedFromWindow(View v){session.remove(listener);}
+  });
  }
  static String text(String key){
   String lang=Locale.getDefault().getLanguage();int row=lang.equals("uk")?1:lang.equals("ru")?2:lang.equals("ar")?3:lang.equals("zh")?4:0;

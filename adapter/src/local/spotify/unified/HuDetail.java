@@ -90,7 +90,7 @@ final class HuDetail {
   // Skeleton rows below the header until the children come (numbered on albums, as their rows are).
   FrameLayout loadingBox=new FrameLayout(ui.activity);View loading=new HuMotion.Skeleton(ui,"album".equals(kind)?HuMotion.Skeleton.NUMBERED:HuMotion.Skeleton.ROWS,8);
   loadingBox.addView(loading,new FrameLayout.LayoutParams(-1,-2));list.addFooterView(loadingBox,null,false);
-  View page;ImageView[] barPlay={null};
+  View page;ImageView[] barPlay={null};TextView[] barTitle={null};
   if(wide){
    LinearLayout row=new LinearLayout(ui.activity);ScrollView side=new ScrollView(ui.activity);side.addView(header);
    // A cover from the cache has arrived already: the panel paints it at once.
@@ -100,8 +100,14 @@ final class HuDetail {
   }else{
    Backdrop panel=new Backdrop(ui,header);paint[0]=()->panel.paint(art[0],tone[0]);paint[0].run();
    FrameLayout holder=new FrameLayout(ui.activity);int gap=ui.dp(8);holder.setPadding(0,gap,0,gap);holder.addView(panel,new FrameLayout.LayoutParams(-1,-2));
-   list.addHeaderView(holder,null,false);page=pinned(ui,list,t.title,back,barPlay);
+   list.addHeaderView(holder,null,false);page=pinned(ui,list,buttons,t.title,back,barPlay,barTitle);
   }
+  // Opened from a link alone (a track's album or artist): the backend's item has the title. Every item
+  // answer may bring it (the download button asks for the item too); only the first title counts.
+  java.util.function.Consumer<MediaItem> named=i->{
+   if(i==null || !HuMenuRules.takesTitle(title.getText().toString(),HuBrowse.title(i)))return;
+   title.setText(HuBrowse.title(i));if(barTitle[0]!=null)barTitle[0].setText(HuBrowse.title(i));
+  };
 
   // Play: this page's context, or pause when it is what plays. Shuffle play turns shuffle on first.
   Runnable playState=()->{boolean on=here(session,t) && session.playing();
@@ -124,7 +130,7 @@ final class HuDetail {
   Runnable tick=new Runnable(){public void run(){reload[0].run();ticker.postDelayed(this,4000);}};
   String[] last={null};
   // The button's state is polled every 2 s: the reload timer starts and stops only when it changes.
-  Download d=new Download(ui,session,t.id,download,value->{
+  Download d=new Download(ui,session,t.id,download,named,value->{
    if(Objects.equals(value,last[0]))return;
    boolean on=HeadUnitDownloads.DOWNLOADING.equals(value),was=HeadUnitDownloads.DOWNLOADING.equals(last[0]);last[0]=value;
    listing.downloading(on);progressBox.setVisibility(on?View.VISIBLE:View.GONE);
@@ -143,6 +149,8 @@ final class HuDetail {
   session.children(t.id,items->{
    // The skeleton fades out where it is while the rows rise in.
    HuMotion.leave(loading,list);list.removeFooterView(loadingBox);
+   // An unanswered request for one item is not repeated, unlike the children's: ask once more.
+   if(title.getText().length()==0)session.item(t.id,named);
    long total=listing.fill(items,"artist".equals(kind));full[0]=items.size()>=200;progress.run();
    HuMotion.rise(list,list.getFirstVisiblePosition()==0?list.getHeaderViewsCount():0);
    // The backend gives at most 200 children (Liked Songs can hold more): no count it cannot vouch for.
@@ -158,26 +166,33 @@ final class HuDetail {
   * The narrow page: the list with a slim bar (back, title, play) over it, which fades in once the
   * header's buttons have scrolled away, so play stays in reach however far the list is scrolled.
   * barPlay[0] receives the bar's play button; the page keeps its icon and click in step with its own.
+  * barTitle[0] receives the bar's title, for a page that learns its title later.
   */
- private static View pinned(HuUi ui,ListView list,String title,Runnable back,ImageView[] barPlay){
-  LinearLayout bar=new LinearLayout(ui.activity);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setBackgroundColor(ui.card);bar.setPaddingRelative(ui.dp(8),0,ui.dp(12),0);bar.setAlpha(0);bar.setVisibility(View.GONE);
+ private static View pinned(HuUi ui,ListView list,View buttons,String title,Runnable back,ImageView[] barPlay,TextView[] barTitle){
+  LinearLayout bar=new LinearLayout(ui.activity);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setBackgroundColor(ui.card);bar.setPaddingRelative(ui.dp(8),0,ui.dp(12),0);bar.setVisibility(View.GONE);
   // A tap on the title must not reach the track hidden under the bar.
   bar.setClickable(true);
   ImageView backButton=HuControls.button(ui,"encore_icon_chevron_left_24",HuText.get("back"),ui.dp(52),v->back.run());
   if(backButton.getDrawable()!=null)backButton.getDrawable().setAutoMirrored(true);
   bar.addView(backButton);
-  TextView name=HuControls.title(ui,18,1);name.setText(title);name.setPaddingRelative(ui.dp(8),0,ui.dp(8),0);bar.addView(name,new LinearLayout.LayoutParams(0,-2,1));
+  TextView name=HuControls.title(ui,18,1);name.setText(title);name.setPaddingRelative(ui.dp(8),0,ui.dp(8),0);bar.addView(name,new LinearLayout.LayoutParams(0,-2,1));barTitle[0]=name;
   int size=ui.dp(48);ImageView play=new ImageView(ui.activity);play.setScaleType(ImageView.ScaleType.FIT_CENTER);int pad=size*28/100;play.setPadding(pad,pad,pad,pad);play.setBackground(ui.pressable(0xff1ed760,size/2f));
   bar.addView(play,new LinearLayout.LayoutParams(size,size));barPlay[0]=play;
   FrameLayout page=new FrameLayout(ui.activity);page.addView(list,new FrameLayout.LayoutParams(-1,-1));page.addView(bar,new FrameLayout.LayoutParams(-1,ui.dp(56)));
   list.setOnScrollListener(new AbsListView.OnScrollListener(){
    public void onScrollStateChanged(AbsListView v,int state){}
    public void onScroll(AbsListView v,int first,int visible,int total){
-    View header=v.getChildAt(0);float shown=first>0?1f:header==null?0f:Math.max(0f,Math.min(1f,(-header.getTop()-ui.dp(120))/(float)ui.dp(60)));
-    bar.setAlpha(shown);bar.setVisibility(shown>0?View.VISIBLE:View.GONE);
+    // Shown or not, never tied to the scroll position: a list resting there would keep a see-through bar over its first track.
+    boolean show=first>0 || v.getChildCount()>0 && HuMenuRules.barShows(bottom(v,buttons));
+    if(show==(bar.getVisibility()==View.VISIBLE))return;
+    bar.setVisibility(show?View.VISIBLE:View.GONE);if(show)HuMotion.fadeIn(bar);
    }
   });
   return page;
+ }
+ /** The bottom edge of a view of the list's header, in the list. */
+ private static int bottom(ViewGroup list,View v){
+  android.graphics.Rect r=new android.graphics.Rect(0,0,v.getWidth(),v.getHeight());list.offsetDescendantRectToMyCoords(v,r);return r.bottom;
  }
  /**
   * The header's panel, so it stands apart from the track list: the page's cover, blurred and
@@ -234,13 +249,13 @@ final class HuDetail {
  private static final class Download {
   private final HuUi ui;private final HuSession session;private final String id;private final ImageView view;
   private final Handler main=new Handler(Looper.getMainLooper());private final Runnable poll=this::refresh;
-  private String state;private boolean attached=true,busy;private long pendingUntil;private final java.util.function.Consumer<String> changed;
-  Download(HuUi ui,HuSession session,String id,ImageView view,java.util.function.Consumer<String> changed){
-   this.ui=ui;this.session=session;this.id=id;this.view=view;this.changed=changed;
+  private String state;private boolean attached=true,busy;private long pendingUntil;private final java.util.function.Consumer<MediaItem> loaded;private final java.util.function.Consumer<String> changed;
+  Download(HuUi ui,HuSession session,String id,ImageView view,java.util.function.Consumer<MediaItem> loaded,java.util.function.Consumer<String> changed){
+   this.loaded=loaded;this.ui=ui;this.session=session;this.id=id;this.view=view;this.changed=changed;
    view.setOnClickListener(v->click());
   }
   void attached(boolean on){attached=on;if(on)refresh();else main.removeCallbacks(poll);}
-  void refresh(){session.item(id,i->show(i==null?null:state(HuBrowse.actions(i))));}
+  void refresh(){session.item(id,i->{loaded.accept(i);show(i==null?null:state(HuBrowse.actions(i)));});}
   void show(String value){
    if(!attached)return;busy=false;view.setAlpha(1f);
    if(HeadUnitDownloads.DOWNLOAD.equals(value) && SystemClock.elapsedRealtime()<pendingUntil)value=HeadUnitDownloads.DOWNLOADING;
