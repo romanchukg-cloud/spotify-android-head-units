@@ -12,9 +12,10 @@ import android.widget.*;
  * left or right switches to the next or previous track (HuSkipSwipe). The controls and
  * the progress line stay left-to-right in right-to-left languages, as media controls do in
  * Material. In a pane narrower than a full screen (under 900 dp: a split screen, portrait or not) the
- * card keeps one row but drops shuffle, repeat, the time and the devices: cover, title (it scrolls
- * when it does not fit) and artist, the three controls and like, the controls as large as the width
- * allows, and the track menu once the pane is 600 dp wide.
+ * card keeps one row, in the same order, but drops shuffle, repeat, the time and the devices: the
+ * three controls, as large as the width allows, and like, cover, title (it scrolls when it does not
+ * fit) and artist, and the track menu once the pane is 600 dp wide. The controls are on the driver's
+ * side in every layout: on the left, or on the right with right-hand drive.
  */
 final class HuMiniPlayer extends LinearLayout implements HuSession.Listener {
  private final HuUi ui;private final HuSession session;private final ImageView play,like,shuffle,repeat,devices,more,prev,next;private final LinearLayout controls,texts,zone;private final HuUi.Cover cover;private final TextView title,artist,time;private boolean roomy=true,full=true,compact,tight,menu,arranged;private String away;
@@ -48,8 +49,9 @@ final class HuMiniPlayer extends LinearLayout implements HuSession.Listener {
   cover.setOnClickListener(v->expand.run());texts.setOnClickListener(v->expand.run());this.expand=expand;slop=android.view.ViewConfiguration.get(ui.activity).getScaledTouchSlop();
   skip=new HuSkipSwipe(ui,session,cover,texts);
   progress.setColor(ui.text);track.setColor(ui.text);track.setAlpha(46);
-  // Right-hand drive mirrors the card: the controls on the right, the title next to the cover.
-  if(ui.rhd)setLayoutDirection(ui.activity.getResources().getConfiguration().getLayoutDirection()==LAYOUT_DIRECTION_RTL?LAYOUT_DIRECTION_LTR:LAYOUT_DIRECTION_RTL);
+  // Right-hand drive mirrors the card: the controls on the right, the title next to the cover. The
+  // driver's side alone decides, so a right-to-left language does not move the controls away from the driver.
+  setLayoutDirection(ui.rhd?LAYOUT_DIRECTION_RTL:LAYOUT_DIRECTION_LTR);
   connect=s->{String a=HuConnect.elsewhere(s)?String.format(HuText.get("playing_on"),HuConnect.name(HuConnect.active(s))):null;if(java.util.Objects.equals(a,away))return;away=a;changed(session);};
  }
 
@@ -70,19 +72,19 @@ final class HuMiniPlayer extends LinearLayout implements HuSession.Listener {
   LayoutParams tp=new LayoutParams(-2,-2);tp.setMarginStart(ui.dp(16));addView(time,tp);addView(devices);addView(more);
  }
  /**
-  * The one row of a narrow card: cover, title and artist, previous, play and next, like, and the menu where there is room.
+  * The one row of a narrow card, in the order of the wide one: previous, play and next, like, cover, title and artist, and the menu where there is room.
   * A tight card (a pane at full interface scale) takes smaller buttons rather than lose one.
   */
  private void arrangeCompact(){
-  clear();setOrientation(HORIZONTAL);setMinimumHeight(0);setPaddingRelative(ui.dp(12),ui.dp(10),ui.dp(8),ui.dp(16));
+  clear();setOrientation(HORIZONTAL);setMinimumHeight(0);setPaddingRelative(ui.dp(6),ui.dp(10),ui.dp(12),ui.dp(16));
   int skipSize=tight?44:52,playSize=tight?52:60,likeSize=tight?40:44,art=tight?44:48;
   // The menu's icon fills its frame and the like's does not, so it gets more padding to look the same size.
   fit(prev,skipSize,30,0);fit(play,playSize,28,0);fit(next,skipSize,30,0);fit(like,likeSize,12,0);fit(more,likeSize,21,0);
   zone.addView(cover,new LayoutParams(ui.dp(art),ui.dp(art)));
   texts.setPaddingRelative(ui.dp(10),0,ui.dp(4),0);title.setTextSize(18);artist.setTextSize(14);zone.addView(texts,new LayoutParams(0,-2,1));
-  addView(zone,new LayoutParams(0,-2,1));
-  controls.addView(prev);controls.addView(play);controls.addView(next);controls.setGravity(Gravity.CENTER_VERTICAL);
-  addView(controls,new LayoutParams(-2,-2));addView(like);if(menu)addView(more);
+  controls.addView(prev);controls.addView(play);controls.addView(next);
+  addView(controls,new LayoutParams(-2,-2));addView(like);
+  LayoutParams z=new LayoutParams(0,-2,1);z.setMarginStart(ui.dp(8));addView(zone,z);if(menu)addView(more);
  }
  /** Rearranges the card for its width. */
  private void arrange(){if(compact)arrangeCompact();else arrangeRow();post(()->changed(session));}
