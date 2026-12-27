@@ -100,7 +100,7 @@ final class HuDetail {
   }else{
    Backdrop panel=new Backdrop(ui,header);paint[0]=()->panel.paint(art[0],tone[0]);paint[0].run();
    FrameLayout holder=new FrameLayout(ui.activity);int gap=ui.dp(8);holder.setPadding(0,gap,0,gap);holder.addView(panel,new FrameLayout.LayoutParams(-1,-2));
-   list.addHeaderView(holder,null,false);page=pinned(ui,list,t.title,back,barPlay);
+   list.addHeaderView(holder,null,false);page=pinned(ui,list,buttons,t.title,back,barPlay);
   }
 
   // Play: this page's context, or pause when it is what plays. Shuffle play turns shuffle on first.
@@ -159,8 +159,8 @@ final class HuDetail {
   * header's buttons have scrolled away, so play stays in reach however far the list is scrolled.
   * barPlay[0] receives the bar's play button; the page keeps its icon and click in step with its own.
   */
- private static View pinned(HuUi ui,ListView list,String title,Runnable back,ImageView[] barPlay){
-  LinearLayout bar=new LinearLayout(ui.activity);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setBackgroundColor(ui.card);bar.setPaddingRelative(ui.dp(8),0,ui.dp(12),0);bar.setAlpha(0);bar.setVisibility(View.GONE);
+ private static View pinned(HuUi ui,ListView list,View buttons,String title,Runnable back,ImageView[] barPlay){
+  LinearLayout bar=new LinearLayout(ui.activity);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setBackgroundColor(ui.card);bar.setPaddingRelative(ui.dp(8),0,ui.dp(12),0);bar.setVisibility(View.GONE);
   // A tap on the title must not reach the track hidden under the bar.
   bar.setClickable(true);
   ImageView backButton=HuControls.button(ui,"encore_icon_chevron_left_24",HuText.get("back"),ui.dp(52),v->back.run());
@@ -173,11 +173,17 @@ final class HuDetail {
   list.setOnScrollListener(new AbsListView.OnScrollListener(){
    public void onScrollStateChanged(AbsListView v,int state){}
    public void onScroll(AbsListView v,int first,int visible,int total){
-    View header=v.getChildAt(0);float shown=first>0?1f:header==null?0f:Math.max(0f,Math.min(1f,(-header.getTop()-ui.dp(120))/(float)ui.dp(60)));
-    bar.setAlpha(shown);bar.setVisibility(shown>0?View.VISIBLE:View.GONE);
+    // Shown or not, never tied to the scroll position: a list resting there would keep a see-through bar over its first track.
+    boolean show=first>0 || v.getChildCount()>0 && HuMenuRules.barShows(bottom(v,buttons));
+    if(show==(bar.getVisibility()==View.VISIBLE))return;
+    bar.setVisibility(show?View.VISIBLE:View.GONE);if(show)HuMotion.fadeIn(bar);
    }
   });
   return page;
+ }
+ /** The bottom edge of a view of the list's header, in the list. */
+ private static int bottom(ViewGroup list,View v){
+  android.graphics.Rect r=new android.graphics.Rect(0,0,v.getWidth(),v.getHeight());list.offsetDescendantRectToMyCoords(v,r);return r.bottom;
  }
  /**
   * The header's panel, so it stands apart from the track list: the page's cover, blurred and
